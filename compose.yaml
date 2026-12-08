@@ -1,0 +1,12 @@
+# Local development database.
+# Started automatically by spring-boot-docker-compose on `./mvnw spring-boot:run`,
+# or manually with `docker compose up -d`.
+services:
+  postgres:
+    image: 'postgres:18-alpine'
+    environment:
+      POSTGRES_DB: 'unique_key'
+      POSTGRES_USER: 'unique_key'
+      POSTGRES_PASSWORD: 'unique_key'
+    ports:
+      - '${DB_PORT:-5433}:5433'
