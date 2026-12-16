@@ -5,6 +5,7 @@ import com.learn.springuniquekey.annotation.UniqueReactive;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.annotation.Id;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.util.ReflectionUtils;
 import reactor.core.publisher.Mono;
@@ -12,7 +13,7 @@ import reactor.core.publisher.Mono;
 import java.lang.reflect.Field;
 import java.util.*;
 
-public class ReactiveUniqueValidator implements ReactiveConstraintValidator<UniqueReactive, Object> {
+public class ReactiveUniqueValidator implements ReactiveConstraintValidator<UniqueReactive> {
 
     private static final Logger log = LoggerFactory.getLogger(ReactiveUniqueValidator.class);
     private static final String FIELDS_PLACEHOLDER = "{fields}";
@@ -31,74 +32,33 @@ public class ReactiveUniqueValidator implements ReactiveConstraintValidator<Uniq
     }
 
     @Override
-    public Mono<Void> validate(UniqueReactive annotation, Object object) {
-        String tableName = camelToSnake(annotation.entity().getSimpleName());
-        Map<String, Object> fields = new LinkedHashMap<>();
-        Object idValue = null;
-
-        try {
-            try {
-                Field idField = object.getClass().getDeclaredField("id");
-                idField.setAccessible(true);
-                idValue = idField.get(object);
-            } catch (NoSuchFieldException _) {
-                log.debug("No id field found in object {}, assuming new entity", object.getClass().getSimpleName());
+    public Mono<Void> validate(UniqueReactive annotation, Object target) {
+        return Mono.defer(() -> {
+            Map<String, Object> values = readRuleValues(annotation, target);
+            if (values.isEmpty()) {
+                return Mono.empty();
             }
-
-            for (String fieldName : annotation.fields()) {
-                Field field = object.getClass().getDeclaredField(fieldName);
-                field.setAccessible(true);
-                Object value = field.get(object);
-                if (value != null) {
-                    if (value instanceof String stringValue) {
-                        value = stringValue.trim();
-                    }
-                    fields.put(camelToSnake(fieldName), value);
-                    log.debug("Field {} has value {}", fieldName, value);
-                }
-            }
-
-        } catch (Exception ex) {
-            return Mono.error(new IllegalStateException("Validation failed, ", ex));
-        }
-
-        if (fields.isEmpty()) {
-            log.debug("No fields to validate");
-            return Mono.empty();
-        }
-
-        StringJoiner whereClause = new StringJoiner(" AND ");
-        fields.forEach((field, fieldValue) -> {
-            if (fieldValue == null) {
-                return;
-            }
-            if (fieldValue instanceof String) whereClause.add("TRIM(" + field + ") = TRIM(:" + field + ")");
-            else whereClause.add(field + " = :" + field);
+            return duplicateExists(tableName(annotation), values, readId(target))
+                    .flatMap(exists -> exists
+                            ? Mono.error(violation(annotation))
+                            : Mono.empty());
         });
+    }
 
-        String sql = "SELECT 1 FROM " + tableName
-                     + " WHERE (" + whereClause + ")" +
-                     (idValue != null ? " AND id != :id" : "") +
-                     " LIMIT 1";
 
-        log.debug("SQL: {}", sql);
-        log.debug("With parameters: {}", fields);
-
-        DatabaseClient.GenericExecuteSpec spec = client.sql(sql);
-        for (Map.Entry<String, Object> entry : fields.entrySet()) {
-            spec = spec.bind(entry.getKey(), entry.getValue());
+    private Map<String, Object> readRuleValues(UniqueReactive annotation, Object target) {
+        Map<String, Object> values = new LinkedHashMap<>();
+        for (String fieldName : annotation.fields()) {
+            Object value = readField(target, requireField(target.getClass(), fieldName));
+            if (value == null) {
+                return Map.of();
+            }
+            if (value instanceof String text) {
+                value = text.trim();
+            }
+            values.put(camelToSnake(fieldName), value);
         }
-
-        if (idValue != null) {
-            spec = spec.bind("id", idValue);
-        }
-
-
-        return spec.fetch()
-                .first()
-                .doOnNext(result -> log.debug("Found duplicate record: {}", result))
-                .flatMap(_ -> Mono.error(new UniqueConstraintViolationException(annotation.message())))
-                .then();
+        return values;
     }
 
     private Mono<Boolean> duplicateExists(String table, Map<String, Object> values, @Nullable IdValue id) {
@@ -112,8 +72,22 @@ public class ReactiveUniqueValidator implements ReactiveConstraintValidator<Uniq
                     : column + " = :" + param);
             binds.add(entry.getValue());
         }
-        StringBuilder sql = new StringBuilder("SELECT 1 FROM ").append(table).append(" WHERE ");
+        StringBuilder sql = new StringBuilder("SELECT 1 FROM ").append(table).append(" WHERE ")
+                .append(where);
+        if (id != null) {
+            sql.append(" AND ").append(id.column()).append(" <> :currentId");
+        }
+        sql.append(" LIMIT 1");
+        log.debug("Unique check: {}", sql);
 
+        DatabaseClient.GenericExecuteSpec spec = client.sql(sql.toString());
+        for (int i = 0; i < binds.size(); i++) {
+            spec = spec.bind("v" + i, binds.get(i));
+        }
+        if (id != null) {
+            spec = spec.bind("currentId", id.value());
+        }
+        return spec.fetch().first().hasElement();
     }
 
     private @Nullable IdValue readId(Object target) {

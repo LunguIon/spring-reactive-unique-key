@@ -9,9 +9,9 @@ import java.util.List;
 
 public class ReactiveValidator {
 
-    private final List<ReactiveConstraintValidator> validators;
+    private final List<ReactiveConstraintValidator<?>> validators;
 
-    public ReactiveValidator(List<ReactiveConstraintValidator> validators) {
+    public ReactiveValidator(List<ReactiveConstraintValidator<?>> validators) {
         this.validators = validators;
     }
 
