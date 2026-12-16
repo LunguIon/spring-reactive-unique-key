@@ -9,4 +9,4 @@ services:
       POSTGRES_USER: 'unique_key'
       POSTGRES_PASSWORD: 'unique_key'
     ports:
-      - '${DB_PORT:-5433}:5433'
+      - '${DB_PORT:-5433}:5432'

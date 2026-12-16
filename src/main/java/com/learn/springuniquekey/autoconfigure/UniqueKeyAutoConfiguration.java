@@ -1,0 +1,47 @@
+package com.learn.springuniquekey.autoconfigure;
+
+import com.learn.springuniquekey.callback.UniqueKeyEntityCallback;
+import com.learn.springuniquekey.facade.ReactiveValidator;
+import com.learn.springuniquekey.validator.ReactiveConstraintValidator;
+import com.learn.springuniquekey.validator.ReactiveUniqueValidator;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnSingleCandidate;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.r2dbc.core.DatabaseClient;
+
+@AutoConfiguration(afterName = "org.springframework.boot.r2dbc.autoconfigure.R2dbcAutoConfiguration")
+@ConditionalOnClass(DatabaseClient.class)
+public class UniqueKeyAutoConfiguration {
+
+    @Bean
+    @ConditionalOnMissingBean
+    @ConditionalOnSingleCandidate(DatabaseClient.class)
+    ReactiveUniqueValidator reactiveUniqueValidator(DatabaseClient client) {
+        return new ReactiveUniqueValidator(client);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    ReactiveValidator reactiveValidator(ObjectProvider<ReactiveConstraintValidator<?>> validators) {
+        return new ReactiveValidator(validators.orderedStream().toList());
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    @ConditionalOnClass(name = "org.springframework.data.r2dbc.mapping.event.BeforeConvertCallback")
+    @ConditionalOnProperty(prefix = "unique-key", name = "entity-callback.enabled",
+            havingValue = "true", matchIfMissing = true)
+    static class EntityCallbackConfiguration {
+
+        @Bean
+        @ConditionalOnMissingBean
+        UniqueKeyEntityCallback uniqueKeyEntityCallback(ReactiveValidator validator) {
+            return new UniqueKeyEntityCallback(validator);
+        }
+    }
+
+}
