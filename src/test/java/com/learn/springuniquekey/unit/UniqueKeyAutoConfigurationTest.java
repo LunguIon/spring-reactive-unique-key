@@ -7,7 +7,7 @@ import com.learn.springuniquekey.validator.ReactiveUniqueValidator;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
-import org.springframework.r2dbc.core.DatabaseClient;
+import org.springframework.data.r2dbc.core.R2dbcEntityOperations;
 
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 import static org.mockito.Mockito.mock;
@@ -16,7 +16,7 @@ class UniqueKeyAutoConfigurationTest {
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(UniqueKeyAutoConfiguration.class))
-            .withBean(DatabaseClient.class, () -> mock(DatabaseClient.class));
+            .withBean(R2dbcEntityOperations.class, () -> mock(R2dbcEntityOperations.class));
 
     @Test
     void registersValidatorAndCallback() {

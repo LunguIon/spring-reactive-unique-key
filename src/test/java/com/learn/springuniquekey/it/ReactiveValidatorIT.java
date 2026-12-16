@@ -5,6 +5,7 @@ import com.learn.springuniquekey.annotation.UniqueReactive;
 import com.learn.springuniquekey.facade.ReactiveValidator;
 import com.learn.springuniquekey.model.EventRegistration;
 import com.learn.springuniquekey.model.UserAccount;
+import com.learn.springuniquekey.validator.ReactiveUniqueValidator;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import reactor.test.StepVerifier;
@@ -12,17 +13,22 @@ import reactor.test.StepVerifier;
 import static org.assertj.core.api.Assertions.assertThat;
 
 
-public class ReactiveValidatorIT extends AbstractIntegrationTest{
+class ReactiveValidatorIT extends AbstractIntegrationTest {
 
 
     @Autowired
     ReactiveValidator validator;
 
+    @Autowired
+    ReactiveUniqueValidator uniqueValidator;
+
     @UniqueReactive(entity = UserAccount.class, fields = "email")
-    record SignUpRequest(String email) {}
+    record SignUpRequest(String email) {
+    }
 
     @UniqueReactive(entity = UserAccount.class, fields = "doesNotExist")
-    record MisconfiguredRequest(String email) {}
+    record MisconfiguredRequest(String email) {
+    }
 
     // --- single-field rules ---------------------------------------------------
 
@@ -54,9 +60,10 @@ public class ReactiveValidatorIT extends AbstractIntegrationTest{
     }
 
     @Test
-    void surroundingWhitespaceIsTrimmed() {
+    void whitespaceIsNotNormalisedBecauseTheDatabaseDoesNotEither() {
         insertUser("ion@example.com", "ion");
-        expectViolation(new UserAccount(null, "  ion@example.com ", "other", null), "email");
+        var user = new UserAccount(null, "  ion@example.com ", "other", null);
+        expectValid(user);
     }
 
     // --- updates --------------------------------------------------------------

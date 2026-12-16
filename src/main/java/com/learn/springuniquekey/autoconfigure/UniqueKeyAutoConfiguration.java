@@ -12,17 +12,17 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnSingleCandidate;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.r2dbc.core.DatabaseClient;
+import org.springframework.data.r2dbc.core.R2dbcEntityOperations;
 
-@AutoConfiguration(afterName = "org.springframework.boot.r2dbc.autoconfigure.R2dbcAutoConfiguration")
-@ConditionalOnClass(DatabaseClient.class)
+@AutoConfiguration(afterName = "org.springframework.boot.data.r2dbc.autoconfigure.DataR2dbcAutoConfiguration")
+@ConditionalOnClass(R2dbcEntityOperations.class)
 public class UniqueKeyAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
-    @ConditionalOnSingleCandidate(DatabaseClient.class)
-    ReactiveUniqueValidator reactiveUniqueValidator(DatabaseClient client) {
-        return new ReactiveUniqueValidator(client);
+    @ConditionalOnSingleCandidate(R2dbcEntityOperations.class)
+    ReactiveUniqueValidator reactiveUniqueValidator(ObjectProvider<R2dbcEntityOperations> operations) {
+        return new ReactiveUniqueValidator(operations::getObject);
     }
 
     @Bean

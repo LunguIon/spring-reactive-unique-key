@@ -9,7 +9,7 @@ import org.springframework.test.context.TestPropertySource;
 import reactor.test.StepVerifier;
 
 @TestPropertySource(properties = "unique-key.entity-callback.enabled=false")
-public class EntityCallbackDisabledIT extends AbstractIntegrationTest{
+class EntityCallbackDisabledIT extends AbstractIntegrationTest{
     @Autowired
     UserAccountRepository users;
 
