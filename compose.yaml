@@ -1,5 +1,5 @@
 # Local development database.
-# Started automatically by spring-boot-docker-compose on `./mvnw spring-boot:run`,
+# Started automatically by spring-boot-docker-compose on `./mvnw spring-boot:test-run`,
 # or manually with `docker compose up -d`.
 services:
   postgres:

@@ -1,5 +1,6 @@
 package com.learn.springuniquekey.it;
 
+import com.learn.springuniquekey.TestcontainersConfiguration;
 import com.learn.springuniquekey.UniqueConstraintViolationException;
 import com.learn.springuniquekey.annotation.UniqueReactive;
 import com.learn.springuniquekey.facade.ReactiveValidator;
@@ -8,11 +9,12 @@ import com.learn.springuniquekey.model.UserAccount;
 import com.learn.springuniquekey.validator.ReactiveUniqueValidator;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Import;
 import reactor.test.StepVerifier;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-
+@Import(TestcontainersConfiguration.class)
 class ReactiveValidatorIT extends AbstractIntegrationTest {
 
 

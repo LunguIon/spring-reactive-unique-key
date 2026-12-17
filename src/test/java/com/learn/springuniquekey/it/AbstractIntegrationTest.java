@@ -1,16 +1,13 @@
 package com.learn.springuniquekey.it;
 
-import com.learn.springuniquekey.TestcontainersConfiguration;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient;
-import org.springframework.context.annotation.Import;
 import org.springframework.r2dbc.core.DatabaseClient;
 
 @SpringBootTest
 @AutoConfigureWebTestClient
-@Import(TestcontainersConfiguration.class)
 abstract class AbstractIntegrationTest {
 
     @Autowired
@@ -18,13 +15,19 @@ abstract class AbstractIntegrationTest {
 
     @BeforeEach
     void cleanDatabase() {
-        client.sql("TRUNCATE user_account, event_registration RESTART IDENTITY ").then().block();
+        client.sql("DELETE FROM event_registration").then()
+                .then(client.sql("DELETE FROM user_account").then())
+                .block();
     }
 
     protected Long insertUser(String email, String username) {
-        return client.sql("INSERT INTO user_account(email, username) VALUES(:email, :username) RETURNING id")
+        client.sql("INSERT INTO user_account(email, username) VALUES(:email, :username)")
                 .bind("email", email)
                 .bind("username", username)
+                .then()
+                .block();
+
+        return client.sql("SELECT id FROM user_account WHERE email = :email").bind("email", email)
                 .map(row -> row.get("id", Long.class))
                 .one()
                 .block();
