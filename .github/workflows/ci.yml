@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A new push to the same branch or pull request cancels the run that's still going.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and test (PostgreSQL, H2)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Build and test
+        run: ./mvnw --batch-mode --no-transfer-progress verify
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports-default
+          path: |
+            target/surefire-reports/
+            target/failsafe-reports/
+
+  databases:
+    name: Contract tests on ${{ matrix.database }}
+    # Only spend minutes on the heavy databases once the fast build is green.
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      # Let every database finish, so one failure doesn't hide another.
+      fail-fast: false
+      matrix:
+        database: [ MySql, MariaDb, SqlServer, Oracle ]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Run the contract tests on ${{ matrix.database }}
+        run: >-
+          ./mvnw --batch-mode --no-transfer-progress verify
+          -Pall-databases
+          -Dit.test=${{ matrix.database }}UniqueKeyIT
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports-${{ matrix.database }}
+          path: |
+            target/surefire-reports/
+            target/failsafe-reports/
