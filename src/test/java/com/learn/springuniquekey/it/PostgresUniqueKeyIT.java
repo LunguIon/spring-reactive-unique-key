@@ -1,0 +1,17 @@
+package com.learn.springuniquekey.it;
+
+import com.learn.springuniquekey.TestcontainersConfiguration;
+import org.springframework.context.annotation.Import;
+
+@Import(TestcontainersConfiguration.class)
+public class PostgresUniqueKeyIT extends AbstractUniqueKeyContractTest{
+    @Override
+    protected boolean caseInsensitiveByDefault() {
+        return false;
+    }
+
+    @Override
+    protected String expectedDatabase() {
+        return "PostgreSQL";
+    }
+}
