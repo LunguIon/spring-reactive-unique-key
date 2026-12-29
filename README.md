@@ -17,6 +17,7 @@ Content-Type: application/problem+json
 { "title": "Conflict", "status": 409, "detail": "email must be unique", "fields": ["email"] }
 ```
 
+[![CI](https://github.com/LunguIon/spring-reactive-unique-key/actions/workflows/ci.yml/badge.svg)](https://github.com/LunguIon/spring-reactive-unique-key/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![Java 17+](https://img.shields.io/badge/Java-17%2B-orange)
 ![Spring Boot 4](https://img.shields.io/badge/Spring%20Boot-4.x-6db33f)
