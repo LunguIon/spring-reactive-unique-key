@@ -1,13 +1,16 @@
 package com.learn.springuniquekey.it;
 
+import com.learn.springuniquekey.TestcontainersConfiguration;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.reactive.server.WebTestClient;
 
 import java.util.Map;
 
+@Import(TestcontainersConfiguration.class)
 class RestApiIT extends AbstractIntegrationTest {
     @Autowired
     WebTestClient http;
