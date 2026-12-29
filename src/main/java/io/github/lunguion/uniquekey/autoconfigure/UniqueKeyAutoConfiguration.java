@@ -21,7 +21,7 @@ public class UniqueKeyAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean
     @ConditionalOnSingleCandidate(R2dbcEntityOperations.class)
-    R2dbcUniqueValidator reactiveUniqueValidator(ObjectProvider<R2dbcEntityOperations> operations) {
+    R2dbcUniqueValidator r2dbcUniqueValidator(ObjectProvider<R2dbcEntityOperations> operations) {
         return new R2dbcUniqueValidator(operations::getObject);
     }
 

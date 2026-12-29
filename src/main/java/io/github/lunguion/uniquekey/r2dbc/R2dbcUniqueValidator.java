@@ -74,7 +74,7 @@ public class R2dbcUniqueValidator implements ReactiveConstraintValidator<Unique>
     private Field requireField(Class<?> type, String name) {
         Field field = ReflectionUtils.findField(type, name);
         if (field == null) {
-            throw new IllegalStateException("@UniqueReactive on %s names field '%s', which does not exist"
+            throw new IllegalStateException("@Unique on %s names field '%s', which does not exist"
                     .formatted(type.getName(), name));
         }
         return field;
